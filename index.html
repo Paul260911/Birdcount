@@ -32002,6 +32002,11 @@ var injectUI=function(){
     var g=document.createElement("div");g.id="fbGroups";g.className="fbGroups";
     g.innerHTML='<select id="fbGroupSelect"><option value="personal">🔒 Meine Beobachtungen</option></select><div style="display:flex;gap:8px;margin-top:8px;"><button class="fbBtn fbBtnPrimary" id="fbNewGroupBtn" style="flex:1;">➕ Neue Gruppe</button><button class="fbBtn fbBtnSecondary" id="fbJoinGroupBtn" style="flex:1;">🔗 Beitreten</button></div><div style="margin-top:8px;"><button class="fbBtn" id="fbRenameGroupBtn" style="width:100%;background:var(--accent-2);display:none;">✏️ Gruppe umbenennen</button></div><div style="margin-top:8px;"><button class="fbBtn" id="fbDeleteGroupBtn" style="width:100%;background:var(--danger);display:none;">🗑️ Gruppe löschen</button></div>';
     w.parentNode.insertBefore(g,w.nextSibling)
+    var lb=document.createElement("button");lb.id="fbOpenLoginBtn";lb.className="fbBtn fbBtnPrimary";
+    lb.textContent="🔑 Anmelden";
+    lb.style.cssText="width:100%;margin:8px 0;display:"+(window.FBA.currentUser?"none":"block");
+    lb.addEventListener("click",function(){showModal()});
+    s.parentNode.insertBefore(lb,s.nextSibling)
   }
   setupEvents();
   setTimeout(showPrompt,2000);
@@ -32117,6 +32122,8 @@ var setupEvents=function(){
   });
   
   window.FBA.onAuthStateChanged(function(u){
+    var lb=document.getElementById("fbOpenLoginBtn");
+    if(lb) lb.style.display=u?"none":"block";
     // Erst im naechsten Tick, damit der Abmelde-Zweig unten vorher gelaufen ist
     if(window._resolveAuthReady) setTimeout(window._resolveAuthReady, 0);
     if(u){
@@ -33046,7 +33053,7 @@ var loadUserGroups=function(u){
   }
 };
 
-var showModal=function(){document.getElementById("fbModal").classList.add("show")};
+var showModal=function(){var m=document.getElementById("fbModal");m.style.display="";m.classList.add("show")};
 var hideModal=function(){document.getElementById("fbModal").classList.remove("show")};
 var showLoading=function(text){
   var t=document.getElementById("fbLoadingText");
