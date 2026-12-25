@@ -7,7 +7,9 @@
   
   <!-- PWA Meta Tags -->
   <meta name="theme-color" content="#0f1724" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="BirdCount" />
   <meta name="description" content="Professionelles Vogelbeobachtungssystem - Erfasse, verwalte und analysiere deine Vogelbeobachtungen" />
@@ -19389,10 +19391,17 @@ ${result.observationXP} von Beobachtungen, ${result.challengeXP} von Challenges`
     // Cache invalidieren wenn Daten sich ändern
     window._invalidateObsCache = () => _obsCache.invalidate();
     
+    // Wird beim ersten Auth-Status aufgeloest (spaetestens nach 8 s, falls Firebase nicht laedt)
+    window.authReady = new Promise(function(resolve){
+      window._resolveAuthReady = resolve;
+      setTimeout(resolve, 8000);
+    });
+    
     // ---------- Modifizierte Datenfunktionen für IndexedDB ----------
     
     // Alle Beobachtungen laden (ersetzt getAllObservationsWithDetails)
     async function getAllObservationsWithDetails() {
+      await window.authReady;
       const groupId = (window.currentSelectedGroup && window.currentSelectedGroup !== 'personal')
         ? window.currentSelectedGroup : null;
       
@@ -32108,12 +32117,17 @@ var setupEvents=function(){
   });
   
   window.FBA.onAuthStateChanged(function(u){
+    // Erst im naechsten Tick, damit der Abmelde-Zweig unten vorher gelaufen ist
+    if(window._resolveAuthReady) setTimeout(window._resolveAuthReady, 0);
     if(u){
       console.log("8️⃣ Auth State: Angemeldet als", u.email);
       hideModal();hideLoading();updateUI(u);
       if(typeof showNotification==="function"){showNotification("✅ Cloud-Sync aktiv!")}
     }else{
       console.log("8️⃣ Auth State: Abgemeldet");
+      // Ohne Login kein Gruppenzugriff. localStorage bleibt, damit die Gruppe nach dem Login wiederkommt
+      window.currentSelectedGroup = "personal";
+      if(window._invalidateObsCache) window._invalidateObsCache();
       var w=document.getElementById("fbWidget");
       var g=document.getElementById("fbGroups");
       if(w)w.classList.remove("show");
@@ -48434,7 +48448,7 @@ function showInstallInstructions() {
 // Zeige "App installieren" Hinweis nach 10 Sekunden (nur einmal)
 if (!localStorage.getItem('pwaInstallPromptShown') && !window.matchMedia('(display-mode: standalone)').matches) {
   setTimeout(() => {
-    if (installButton.style.display !== 'block' && !deferredPrompt) {
+    if (!installButton && !deferredPrompt) {
       // Auf iOS - zeige Anleitung
       if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
         const hint = document.createElement('div');
